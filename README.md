@@ -193,7 +193,7 @@ All routes are case-insensitive. The role names stored on the user are `Admin` a
 | Method | Endpoint | Access |
 |---|---|---|
 | POST | `/api/Reservation` | Customer |
-| GET | `/api/Reservation/myresevation` | Customer |
+| GET | `/api/Reservation/my-reservations` | Customer |
 | PUT | `/api/Reservation/{id}/cancel` | Customer |
 | POST | `/api/Reservation/Check_Availability` | Anonymous |
 | GET | `/api/Reservation/all` | Admin |
