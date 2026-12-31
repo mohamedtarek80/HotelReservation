@@ -1446,17 +1446,17 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/Reservation/myresevation",
+              "raw": "{{baseUrl}}/api/Reservation/my-reservations",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "Reservation",
-                "myresevation"
+                "my-reservations"
               ]
             },
-            "description": "Customer only. Note the route spelling: myresevation, exactly as in the controller.",
+            "description": "Customer only. Note the route spelling: my-reservations, exactly as in the controller.",
             "auth": {
               "type": "bearer",
               "bearer": [
