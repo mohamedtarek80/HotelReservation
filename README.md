@@ -2,6 +2,24 @@
 
 A hotel reservation management system built with ASP.NET Core Web API and SQL Server. This project provides APIs for managing hotels, rooms, room types, users, and reservations.
 
+It is a complete booking flow for a small hotel chain: an admin creates hotels, room types and rooms; a customer searches them, checks whether a room is free between two dates, books it, and gets a price calculated from the number of nights. Authentication is JWT-based with two roles, Admin and Customer, and passwords are stored with BCrypt.
+
+**Stack:** C# · ASP.NET Core 8 Web API · Entity Framework Core 8 (SQL Server) · JWT bearer authentication · BCrypt · Swagger / OpenAPI · xUnit
+
+## Try it in two minutes
+
+```bash
+git clone https://github.com/mohamedtarek80/HotelReservation.git
+cd HotelReservation
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Database=HotelReservationDb;Trusted_Connection=True;TrustServerCertificate=True"
+dotnet user-secrets set "Jwt:Key" "<a long random string, at least 32 characters>"
+dotnet user-secrets set "AdminSetup:Password" "<the admin password you want>"
+dotnet ef database update
+dotnet run
+```
+
+Swagger opens at `http://localhost:5117/swagger`. Log in with the admin email and the password you just set, copy the token, press **Authorize**, and you can call every endpoint from the browser. Import `docs/HotelReservation.postman_collection.json` into Postman to run the same flow with saved variables.
+
 ## Technologies Used
 
 - C#
@@ -11,7 +29,7 @@ A hotel reservation management system built with ASP.NET Core Web API and SQL Se
 - JWT Authentication and Authorization
 - BCrypt password hashing
 - Swagger / OpenAPI
-- Git and GitHub
+- xUnit
 
 ## Features
 
@@ -43,13 +61,15 @@ A hotel reservation management system built with ASP.NET Core Web API and SQL Se
 
 ## Project Structure
 
-- `Controllers/` � API endpoints and request handling.
-- `DTo/` � Data Transfer Objects for API requests and responses.
-- `model/` � Entity models.
-- `Services/` � Supporting services, including password-reset token generation.
-- `Migrations/` � Entity Framework Core database migrations.
-- `AppDbContext.cs` � Database context and entity configuration.
-- `Program.cs` � Application configuration, dependency injection, authentication, and middleware.
+- `Controllers/` — API endpoints and request handling.
+- `DTo/` — Data Transfer Objects for API requests and responses.
+- `model/` — Entity models.
+- `Services/` — Supporting services, including password-reset token generation.
+- `Migrations/` — Entity Framework Core database migrations.
+- `HotelReservation.Tests/` — xUnit tests for the reservation rules.
+- `docs/` — Postman collection.
+- `AppDbContext.cs` — Database context and entity configuration.
+- `Program.cs` — Application configuration, dependency injection, authentication, and middleware.
 
 ## Getting Started
 
@@ -79,7 +99,9 @@ Configure the following settings through ASP.NET Core User Secrets or environmen
 
 Keep sensitive values out of source control.
 
-The application also uses JWT settings such as `Jwt:Issuer`, `Jwt:Audience`, and `Jwt:DurationInMinutes`. Configure these consistently with the token-generation and validation code.
+The application also uses JWT settings such as `Jwt:Issuer`, `Jwt:Audience`, and `Jwt:DurationInMinutes`. Configure them consistently with the token-generation and validation code.
+
+On first run the app creates one Admin account from `AdminSetup:Name`, `AdminSetup:Email` and `AdminSetup:Password` if that email does not exist yet. If `AdminSetup:Password` is missing, no admin is created and you will not be able to reach the admin-only endpoints.
 
 ### 3. Configure the Database
 
@@ -105,22 +127,86 @@ When running in Development, Swagger UI is enabled for exploring and testing the
 
 ## API Overview
 
-| Feature | Endpoint | Access |
-|---|---|---|
-| Register | `POST /api/User/Register` | Anonymous |
-| Login | `POST /api/User/login` | Anonymous |
-| User profile | `GET /api/User/profile` | Authenticated |
-| List users | `GET /api/User` | Admin |
-| Admin test | `GET /api/User/admin-test` | Admin |
-| List hotels | `GET /api/Hotel` | Depends on controller configuration |
-| Manage rooms | `/api/Room` | Depends on controller configuration |
-| Manage room types | `/api/RoomType` | Depends on controller configuration |
-| Create reservation | `POST /api/Reservation` | Customer |
-| My reservations | `GET /api/Reservation/my-reservations` | Customer |
-| Check availability | `POST /api/Reservation/Check_Availability` | Anonymous |
-| List all reservations | `GET /api/Reservation/all` | Admin |
+All routes are case-insensitive. The role names stored on the user are `Admin` and `customer`, exactly as the authorization attributes expect.
 
-Check the controllers for the complete routes and authorization requirements. Endpoint names and HTTP methods should match the actual code in the repository.
+### Users — `/api/User`
+
+| Method | Endpoint | Access |
+|---|---|---|
+| POST | `/api/User/Register` | Anonymous |
+| POST | `/api/User/login` | Anonymous |
+| POST | `/api/User/forgot-password` | Anonymous |
+| POST | `/api/User/reset-password` | Anonymous |
+| GET | `/api/User/profile` | Any signed-in user |
+| GET | `/api/User` | Admin |
+| GET | `/api/User/{id}` | Admin |
+| PUT | `/api/User/{id}` | Admin |
+| DELETE | `/api/User/{id}` | Admin |
+| GET | `/api/User/admin-test` | Admin |
+
+### Hotels — `/api/Hotel`
+
+| Method | Endpoint | Access |
+|---|---|---|
+| GET | `/api/Hotel` | Anonymous |
+| GET | `/api/Hotel/{id}` | Anonymous |
+| POST | `/api/Hotel` | Admin |
+| PUT | `/api/Hotel/{id}` | Admin |
+| DELETE | `/api/Hotel/{id}` | Admin |
+
+`GET /api/Hotel` accepts `search`, `minRating`, `sortBy` (`rating_desc` or `rating_asc`), `pageNumber` (default 1) and `pageSize` (default 10, maximum 100), and returns a paged envelope:
+
+```json
+{
+  "data": [ { "id": 1, "name": "Nile Hotel", "description": "...", "address": "Cairo", "rating": 4.5 } ],
+  "pageNumber": 1,
+  "pageSize": 10,
+  "totalCount": 1,
+  "totalPages": 1,
+  "hasPreviousPage": false,
+  "hasNextPage": false
+}
+```
+
+### Room types — `/api/RoomType`
+
+| Method | Endpoint | Access |
+|---|---|---|
+| GET | `/api/RoomType` | Anonymous |
+| GET | `/api/RoomType/{id}` | Anonymous |
+| POST | `/api/RoomType` | Admin |
+| PUT | `/api/RoomType/{id}` | Admin |
+| DELETE | `/api/RoomType/{id}` | Admin |
+
+### Rooms — `/api/Room`
+
+| Method | Endpoint | Access |
+|---|---|---|
+| GET | `/api/Room` | Anonymous |
+| GET | `/api/Room/{id}` | Anonymous |
+| POST | `/api/Room` | Admin |
+| PUT | `/api/Room/{id}` | Admin |
+| DELETE | `/api/Room/{id}` | Admin |
+
+### Reservations — `/api/Reservation`
+
+| Method | Endpoint | Access |
+|---|---|---|
+| POST | `/api/Reservation` | Customer |
+| GET | `/api/Reservation/myresevation` | Customer |
+| PUT | `/api/Reservation/{id}/cancel` | Customer |
+| POST | `/api/Reservation/Check_Availability` | Anonymous |
+| GET | `/api/Reservation/all` | Admin |
+| GET | `/api/Reservation/{id}` | Admin |
+| PUT | `/api/Reservation/{id}/update-status` | Admin |
+
+Booking rules, all enforced in `ReservationController`:
+
+- Check-out must be after check-in, and check-in cannot be in the past.
+- A room cannot be double-booked: an overlapping reservation that is not `Cancelled` blocks the dates.
+- `totalPrice` is the number of nights multiplied by the room's nightly price.
+- A new reservation starts as `Pending`; an admin moves it to `Confirmed` or `Cancelled`.
+- A customer can only cancel their own reservation.
 
 ## Authentication
 
@@ -129,6 +215,27 @@ Check the controllers for the complete routes and authorization requirements. En
 3. Copy the JWT returned by the API.
 4. Use Swagger's **Authorize** feature to test protected endpoints.
 5. Use an account with the appropriate role for role-restricted operations.
+
+Tokens carry the user id, name, email and role, and expire after `Jwt:DurationInMinutes` minutes (60 by default).
+
+## Postman
+
+`docs/HotelReservation.postman_collection.json` mirrors every endpoint in this README.
+
+1. Import the file into Postman.
+2. Check `baseUrl` in the collection variables — it defaults to `http://localhost:5117`.
+3. Run **0. Setup** in order: register a customer, log in as the customer, log in as the admin, then create a hotel, a room type and a room. Each request saves the token or id the next one needs.
+4. Every other folder can then be run in any order.
+
+Requests that need a signed-in user use the `token` variable (customer) or `adminToken` (admin); anonymous requests override the collection auth. Response bodies are camelCase, so scripts read `data.token` and `data.id`.
+
+## Tests
+
+```bash
+dotnet test
+```
+
+`HotelReservation.Tests` uses xUnit with the EF Core in-memory provider, so no SQL Server is needed. It covers the reservation rules: price calculation from the number of nights, rejection of a check-out that is not after check-in, rejection of a check-in in the past, rejection of a room that does not exist, rejection of an overlapping booking, cancelling a reservation, refusing to cancel one twice, and refusing to cancel another user's reservation.
 
 ## Security Notes
 
@@ -141,7 +248,6 @@ Check the controllers for the complete routes and authorization requirements. En
 ## Future Improvements
 
 - Email delivery for password-reset links.
-- Automated unit and integration tests.
 - More robust handling of concurrent reservations.
 - Centralized exception handling and structured logging.
 - Deployment to a cloud hosting platform.
