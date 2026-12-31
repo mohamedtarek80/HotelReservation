@@ -5,6 +5,7 @@ namespace HotelReservation.DTo
     public class CreateRoomDto
     {
         [Required]
+        [Range(1, int.MaxValue, ErrorMessage = "RoomNumber must be positive")]
         public int RoomNumber { get; set; }
 
         [Required]
