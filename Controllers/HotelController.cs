@@ -21,9 +21,6 @@ namespace HotelReservation.Controllers
 
 
         [HttpGet]
-
-
-        [HttpGet]
         public async Task<ActionResult<PagedResultDto<HotelDto>>> GetHotels(
        [FromQuery] string? search,
        [FromQuery] decimal? minRating,
