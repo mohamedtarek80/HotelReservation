@@ -88,7 +88,7 @@ namespace HotelReservation.Controllers
             });
         }
 
-        [HttpGet("myresevation")]
+        [HttpGet("my-reservations")]
         [Authorize(Roles = "customer")]
 
         public async Task<ActionResult<List<ReservationDto>>> GetMyReservations()
