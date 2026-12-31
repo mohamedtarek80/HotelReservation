@@ -1,4 +1,4 @@
-# Hotel Reservation API
+# Hotel Reservation API [![build](https://github.com/mohamedtarek80/HotelReservation/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/mohamedtarek80/HotelReservation/actions/workflows/build.yml)
 
 A hotel reservation management system built with ASP.NET Core Web API and SQL Server. This project provides APIs for managing hotels, rooms, room types, users, and reservations.
 
